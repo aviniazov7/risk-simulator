@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Risk Simulator">
+  <rect width="64" height="64" rx="15" fill="#0A0A0C"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" stroke="#FFFFFF" stroke-opacity="0.16"/>
+  <rect x="17.2" y="31.5" width="6.2" height="16.5" rx="1.1" fill="#FFFFFF"/>
+  <rect x="28.9" y="23.5" width="6.2" height="24.5" rx="1.1" fill="#FFFFFF"/>
+  <rect x="40.6" y="15.5" width="6.2" height="32.5" rx="1.1" fill="#FFFFFF"/>
+</svg>
