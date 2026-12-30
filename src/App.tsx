@@ -166,7 +166,7 @@ export default function App() {
       <section className="hero">
         <h1>1% Risk & Strategy Simulator</h1>
         <p className="hero-copy">
-          Calculate your exact trade size and test if your trading strategy survives losing streaks.
+          Calculate your trade size and test if your trading strategy survives losing streaks.
         </p>
         <nav className="tabs" aria-label="Sections">
           {SECTIONS.map((item) => (

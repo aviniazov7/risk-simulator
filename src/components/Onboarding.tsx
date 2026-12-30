@@ -7,11 +7,11 @@ import { Segmented } from './Segmented'
 const STEPS = [
   {
     title: 'What is this app?',
-    body: 'This app calculates your exact trade size and tests if your trading strategy survives losing streaks. Enter your account, entry, and stop, and it shows the size to buy so a stop-out only costs 1%.',
+    body: 'This app calculates your trade size and tests if your trading strategy survives losing streaks. Enter your account, entry, and stop, and it shows the size to trade so a stop-out is planned around 1%. Fees, slippage, and gaps can make the loss larger.',
   },
   {
     title: 'See your real odds',
-    body: 'Test your win rate and Reward:Risk across 1,000 simulated futures and see the losing streaks you should expect before they happen.',
+    body: 'Test your win rate and Reward:Risk across 1,000 simulated runs of 10 to 250 trades each, and see the losing streaks you should expect before they happen.',
   },
   {
     title: 'Compare and share',

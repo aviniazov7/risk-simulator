@@ -8,9 +8,9 @@ import {
   formatUsd,
 } from '../lib/format'
 import {
+  alignTradeToSide,
   calculatePosition,
   MODE_PRESETS,
-  stopFromDistance,
   targetFromRr,
   type MarketMode,
   type Side,
@@ -65,14 +65,38 @@ export function PositionCalculator({ onNext, onExample }: PositionCalculatorProp
     targetFromRr(preset.entry, preset.stop, 2.5, 'long'),
   )
 
+  function applyAlignedTrade(next: {
+    entry: number
+    side: Side
+    stopMode: StopMode
+    stopPrice: number
+    stopDistancePct: number
+    targetMode: TargetMode
+    targetPrice: number
+    rewardRisk: number
+  }) {
+    const aligned = alignTradeToSide(next)
+    setStopPrice(aligned.stopPrice)
+    setStopDistancePct(aligned.stopDistancePct)
+    setRewardRisk(aligned.rewardRisk)
+    setTargetPrice(aligned.targetPrice)
+  }
+
   function applyMode(next: MarketMode) {
     const nextPreset = MODE_PRESETS[next]
+    const distance = (Math.abs(nextPreset.entry - nextPreset.stop) / nextPreset.entry) * 100
     setMode(next)
     setEntry(nextPreset.entry)
-    setStopPrice(nextPreset.stop)
-    const distance = (Math.abs(nextPreset.entry - nextPreset.stop) / nextPreset.entry) * 100
-    setStopDistancePct(distance)
-    setTargetPrice(targetFromRr(nextPreset.entry, nextPreset.stop, rewardRisk, side))
+    applyAlignedTrade({
+      entry: nextPreset.entry,
+      side,
+      stopMode,
+      stopPrice: nextPreset.stop,
+      stopDistancePct: distance,
+      targetMode,
+      targetPrice: targetFromRr(nextPreset.entry, nextPreset.stop, rewardRisk, side),
+      rewardRisk,
+    })
   }
 
   function applyExample(example: (typeof SIZE_PRESETS)[number]) {
@@ -149,7 +173,7 @@ export function PositionCalculator({ onNext, onExample }: PositionCalculatorProp
           <p className="eyebrow">Size the trade</p>
           <h2>How much should you buy?</h2>
           <p className="lede">
-            Enter your account, entry, and stop. This tells you the exact size to buy so a stopped-out trade only loses your chosen risk.
+            Enter your account, entry, and stop. This tells you the size to trade so a stopped-out trade is planned around your chosen risk. Fees, slippage, and gaps can make the loss larger.
           </p>
         </div>
       </header>
@@ -192,7 +216,7 @@ export function PositionCalculator({ onNext, onExample }: PositionCalculatorProp
             max={5}
             step={0.05}
             display={formatPct(riskPct, 2)}
-            hint="The most you are willing to lose if the stop is hit."
+            hint="The planned loss if the stop is hit. Fees, slippage, and gaps can make it larger."
             onChange={setRiskPct}
           />
 
@@ -205,9 +229,16 @@ export function PositionCalculator({ onNext, onExample }: PositionCalculatorProp
             ]}
             onChange={(next) => {
               setSide(next)
-              if (stopMode === 'distance') {
-                setStopPrice(stopFromDistance(entry, stopDistancePct, next))
-              }
+              applyAlignedTrade({
+                entry,
+                side: next,
+                stopMode,
+                stopPrice,
+                stopDistancePct,
+                targetMode,
+                targetPrice,
+                rewardRisk,
+              })
             }}
           />
 
@@ -227,7 +258,23 @@ export function PositionCalculator({ onNext, onExample }: PositionCalculatorProp
               { id: 'price', label: 'Stop price' },
               { id: 'distance', label: 'Distance %' },
             ]}
-            onChange={setStopMode}
+            onChange={(nextMode) => {
+              const distance =
+                stopMode === 'price' && entry > 0
+                  ? (Math.abs(entry - stopPrice) / entry) * 100
+                  : stopDistancePct
+              setStopMode(nextMode)
+              applyAlignedTrade({
+                entry,
+                side,
+                stopMode: nextMode,
+                stopPrice,
+                stopDistancePct: distance,
+                targetMode,
+                targetPrice,
+                rewardRisk,
+              })
+            }}
           />
 
           {stopMode === 'price' ? (
@@ -292,8 +339,9 @@ export function PositionCalculator({ onNext, onExample }: PositionCalculatorProp
               <p className="takeaway">
                 {side === 'short' ? 'Sell' : 'Buy'} {formatUnits(result.units, mode)}{' '}
                 {assetName(mode, result.units)} ({formatUsd(result.notional, 0)}) — if stopped out,
-                you lose exactly {formatUsd(result.riskDollars)} (
-                {formatPct(riskPct, riskPct % 1 === 0 ? 0 : 2)}).
+                the planned loss is {formatUsd(result.riskDollars)} (
+                {formatPct(riskPct, riskPct % 1 === 0 ? 0 : 2)}). Fees, slippage, and gaps can make
+                the loss larger.
               </p>
               <div className="kpi-grid">
                 <KpiCard
@@ -341,7 +389,7 @@ export function PositionCalculator({ onNext, onExample }: PositionCalculatorProp
                 />
               </div>
               <p className="formula">
-                A wider stop means a smaller position, so the loss stays the same if you are stopped out.
+                A wider stop means a smaller position, so the planned loss stays the same if the stop fills at that price. Fees, slippage, and gaps can make the loss larger.
               </p>
             </>
           ) : (

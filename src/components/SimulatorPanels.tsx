@@ -56,9 +56,9 @@ export function SimulatorPanel({
       <header className="panel-head">
         <div>
           <p className="eyebrow">Test the odds</p>
-          <h2>What could 1,000 futures look like?</h2>
+          <h2>What could 1,000 simulated runs look like?</h2>
           <p className="lede">
-            Set win rate and reward. The app plays 1,000 possible results and shows the typical outcome.
+            Set win rate and reward. The app plays 1,000 simulated runs of the chosen trade count and shows the typical outcome.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={onRerun}>

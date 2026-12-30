@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { calculatePosition, recoveryPercent } from '../src/lib/position'
+import {
+  alignStopToSide,
+  alignTradeToSide,
+  calculatePosition,
+  recoveryPercent,
+  targetFromRr,
+} from '../src/lib/position'
 import { expectancyR, runMonteCarlo, compareRiskLevels } from '../src/lib/montecarlo'
 import {
   expectedLongestLosingStreak,
@@ -8,7 +14,7 @@ import {
 import { buildShareText } from '../src/lib/share'
 
 describe('position size', () => {
-  it('sizes a long so a stop-out loses exactly 1% of equity', () => {
+  it('sizes a long so a planned stop-out loses 1% of equity', () => {
     const result = calculatePosition({
       balance: 10000,
       riskPct: 1,
@@ -46,6 +52,194 @@ describe('position size', () => {
       side: 'long',
     })
     expect(result.ok).toBe(false)
+  })
+
+  it('sizes a short so a planned stop-out loses 1% of equity', () => {
+    const result = calculatePosition({
+      balance: 10000,
+      riskPct: 1,
+      entry: 100,
+      stopMode: 'price',
+      stopPrice: 105,
+      stopDistancePct: 5,
+      targetMode: 'rr',
+      targetPrice: 0,
+      rewardRisk: 2.5,
+      side: 'short',
+    })
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.riskDollars).toBe(100)
+    expect(result.units).toBe(20)
+    expect(result.notional).toBe(2000)
+    expect(result.targetPrice).toBe(87.5)
+    expect(result.profitDollars).toBe(250)
+    expect(result.side).toBe('short')
+  })
+
+  it('places a short reward:risk target below entry', () => {
+    expect(targetFromRr(100, 150, 3, 'short')).toBe(-50)
+    expect(targetFromRr(100, 105, 2, 'short')).toBe(90)
+  })
+
+  it('rejects a short reward:risk target at or below zero', () => {
+    const belowZero = calculatePosition({
+      balance: 10000,
+      riskPct: 1,
+      entry: 100,
+      stopMode: 'price',
+      stopPrice: 150,
+      stopDistancePct: 50,
+      targetMode: 'rr',
+      targetPrice: 0,
+      rewardRisk: 3,
+      side: 'short',
+    })
+    expect(belowZero.ok).toBe(false)
+    if (belowZero.ok) return
+    expect(belowZero.error).toMatch(/at or below \$0/)
+
+    const atZero = calculatePosition({
+      balance: 10000,
+      riskPct: 1,
+      entry: 100,
+      stopMode: 'price',
+      stopPrice: 150,
+      stopDistancePct: 50,
+      targetMode: 'rr',
+      targetPrice: 0,
+      rewardRisk: 2,
+      side: 'short',
+    })
+    expect(atZero.ok).toBe(false)
+    if (atZero.ok) return
+    expect(atZero.error).toMatch(/at or below \$0/)
+  })
+
+  it('accepts a short reward:risk target that stays above zero', () => {
+    const result = calculatePosition({
+      balance: 10000,
+      riskPct: 1,
+      entry: 100,
+      stopMode: 'price',
+      stopPrice: 150,
+      stopDistancePct: 50,
+      targetMode: 'rr',
+      targetPrice: 0,
+      rewardRisk: 1.9,
+      side: 'short',
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.targetPrice).toBeCloseTo(5, 8)
+  })
+
+  it('rejects a short stop at or below entry', () => {
+    const result = calculatePosition({
+      balance: 10000,
+      riskPct: 1,
+      entry: 100,
+      stopMode: 'price',
+      stopPrice: 95,
+      stopDistancePct: 5,
+      targetMode: 'rr',
+      targetPrice: 0,
+      rewardRisk: 2,
+      side: 'short',
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.error).toMatch(/stop must sit above entry/)
+  })
+
+  it('rejects a manual short target at or below zero', () => {
+    const result = calculatePosition({
+      balance: 10000,
+      riskPct: 1,
+      entry: 100,
+      stopMode: 'price',
+      stopPrice: 110,
+      stopDistancePct: 10,
+      targetMode: 'price',
+      targetPrice: 0,
+      rewardRisk: 2,
+      side: 'short',
+    })
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.error).toMatch(/Target price must be greater than 0/)
+  })
+
+  it('mirrors a long stop onto the short side of entry', () => {
+    expect(alignStopToSide(100, 95, 'short')).toBe(105)
+    expect(alignStopToSide(100, 105, 'long')).toBe(95)
+  })
+
+  it('resets a mirrored stop that would land at or below zero', () => {
+    const stop = alignStopToSide(100, 250, 'long')
+    expect(stop).toBeGreaterThan(0)
+    expect(stop).toBeLessThan(100)
+  })
+
+  it('leaves a side switch in a valid short state', () => {
+    const aligned = alignTradeToSide({
+      entry: 100,
+      side: 'short',
+      stopMode: 'price',
+      stopPrice: 95,
+      stopDistancePct: 5,
+      targetMode: 'rr',
+      targetPrice: 112.5,
+      rewardRisk: 2.5,
+    })
+    expect(aligned.stopPrice).toBe(105)
+    const result = calculatePosition({
+      balance: 10000,
+      riskPct: 1,
+      entry: 100,
+      stopMode: 'price',
+      stopPrice: aligned.stopPrice,
+      stopDistancePct: aligned.stopDistancePct,
+      targetMode: 'rr',
+      targetPrice: aligned.targetPrice,
+      rewardRisk: aligned.rewardRisk,
+      side: 'short',
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.targetPrice).toBeGreaterThan(0)
+    expect(result.units).toBe(20)
+  })
+
+  it('clamps reward:risk on a short side switch when the mirrored target would be at or below zero', () => {
+    const aligned = alignTradeToSide({
+      entry: 100,
+      side: 'short',
+      stopMode: 'price',
+      stopPrice: 60,
+      stopDistancePct: 40,
+      targetMode: 'rr',
+      targetPrice: 220,
+      rewardRisk: 3,
+    })
+    expect(aligned.stopPrice).toBe(140)
+    expect(aligned.rewardRisk).toBeLessThan(2.5)
+    const result = calculatePosition({
+      balance: 10000,
+      riskPct: 1,
+      entry: 100,
+      stopMode: 'price',
+      stopPrice: aligned.stopPrice,
+      stopDistancePct: aligned.stopDistancePct,
+      targetMode: 'rr',
+      targetPrice: aligned.targetPrice,
+      rewardRisk: aligned.rewardRisk,
+      side: 'short',
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.targetPrice).toBeGreaterThan(0)
   })
 })
 

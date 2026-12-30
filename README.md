@@ -1,6 +1,6 @@
 # 1% Risk & Strategy Simulator
 
-A client-side toolkit for swing traders in crypto, gold, and stocks. It sizes a trade from a fixed percent risk, then shows what that risk does across 1,000 simulated equity paths and the losing streaks a given win rate produces.
+A client-side toolkit for swing traders in crypto, gold, and stocks. It sizes a trade from a fixed percent risk, then shows what that risk does across 1,000 simulated runs of 10 to 250 trades each and the losing streaks a given win rate produces.
 
 **Live demo:** [https://risk-simulator.apps.grok.bot](https://risk-simulator.apps.grok.bot)
 
@@ -9,7 +9,7 @@ No backend. No accounts. Every calculation runs in the browser.
 ## Features
 
 - **Trade size.** Enter balance, risk percent, entry, and stop. The app returns dollar risk, units, notional value, leverage, target profit, and the win rate needed to break even.
-- **1,000-trade simulation.** Set win rate, reward:risk, trade count, and fees. The chart shows sample paths, the typical outcome, and the likely range.
+- **1,000 simulated runs.** Set win rate, reward:risk, trade count (10 to 250), and fees. Each run is one equity path of that many trades. The chart shows sample paths, the typical outcome, and the likely range.
 - **Losing streaks.** See the exact chance of 4, 5, 6, 8, and 10 losses in a row, plus the expected longest streak.
 - **1% vs 5% risk.** Replay the same win/loss sequence at different risk levels.
 - **Share.** Copy a short summary of the current simulation.
@@ -19,7 +19,7 @@ No backend. No accounts. Every calculation runs in the browser.
 
 ### Position sizing
 
-Dollar risk is a fixed slice of the account. Units shrink when the stop is wider, so a full stop-out still loses that same amount:
+Dollar risk is a fixed slice of the account. Units shrink when the stop is wider, so a full stop-out is planned to lose that same amount before fees, slippage, and gaps:
 
 ```
 dollarRisk = balance × (riskPct / 100)

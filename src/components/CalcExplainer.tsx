@@ -39,7 +39,7 @@ export function MathExplainer({ titleId, size, result, streaks }: MathExplainerP
         <li>
           <h3>Trade size math</h3>
           <p>
-            Position size = dollar risk ÷ |entry − stop|. A wider stop shrinks the position so the most you can lose stays the same.
+            Position size = dollar risk ÷ |entry − stop|. A wider stop shrinks the position so the planned stop-out loss stays the same. Fees, slippage, and gaps can make the realized loss larger.
           </p>
           <p className="calc-example">
             With {formatUsd(size.balance, 0)} and {formatPct(size.riskPct, size.riskPct % 1 === 0 ? 0 : 2)} risk, dollar risk is {formatUsd(size.riskDollars)}.
@@ -47,9 +47,9 @@ export function MathExplainer({ titleId, size, result, streaks }: MathExplainerP
           </p>
         </li>
         <li>
-          <h3>1,000-trade simulation</h3>
+          <h3>1,000 simulated runs</h3>
           <p>
-            Each trade draws a random win or loss, weighted by your win rate. A win is +Reward − Fee. A loss is −1R − Fee. The account compounds over {result.params.trades} trades. That is repeated 1,000 times, then the 1,000 ending balances are sorted.
+            Each trade draws a random win or loss, weighted by your win rate. A win is +Reward − Fee. A loss is −1R − Fee. The account compounds over {result.params.trades} trades. That path is one simulated run. The app repeats the run 1,000 times, then sorts the 1,000 ending balances.
           </p>
           <p className="calc-example">
             At a {formatPct(result.params.winRatePct, 0)} win rate and {formatNumber(result.params.rewardRisk, 1)}R, with a {formatNumber(result.params.feeR, 2)}R fee, the typical outcome is the middle result, about run #500: {formatUsd(result.medianFinal, 0)}.
